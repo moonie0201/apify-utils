@@ -3,7 +3,7 @@
 > **Unofficial.** Not affiliated with, endorsed by or sponsored by ESPN, The Walt Disney Company, the ATP, the WTA or any tournament.
 > Data comes from the unauthenticated JSON feeds that espn.com itself uses; they are undocumented,
 > **Disney's Terms of Use for espn.com restrict automated access**, and ESPN **may change or block access without notice** —
-> if that happens the Actor fails the run and charges nothing, and we stop within **48 h** of any notice from ESPN or Disney.
+> if that happens the Actor fails the run and stops further charges, and we stop within **48 h** of any notice from ESPN or Disney.
 > Scores, draws and results are facts; ESPN's articles, video and images are ESPN's copyrighted content and are not included.
 > No ITF or Challenger events, no point-by-point, no rankings — ESPN's feed does not carry them.
 > Odds are one sportsbook's pregame line shown on ESPN for team sports, for information only — **not for wagering**; tennis rows carry none.
@@ -111,7 +111,7 @@ Flat events, no start fee: `apify-actor-start` is priced at **$0**.
 | `row` | $0.001 | One standings or team-directory entry — team sports only |
 | `summary` | $0.004 | One game-summary row — team sports only |
 
-Free, always: `league_summary` and `error` rows, matches removed by `teams` or `status`, days with no play, the run that hits a 403.
+Free, always: `league_summary` and `error` rows, matches removed by `teams` or `status`, days with no play, and a 403 before any rows are delivered.
 
 | Run shape | Charged rows | Cost |
 |---|---|---|
@@ -124,7 +124,11 @@ Public prices as of 2026-08-28 (Apify Store API): extractify-labs charges $0.001
 
 ## Reliability and the User-Agent rule
 
-ESPN's edge refuses browser-style User-Agents on these JSON endpoints and answers tool-style ones. The Actor sends **one fixed, honest tool User-Agent** — the HTTP library's own default — never a browser identity, never a second identity, and there is no input to change it. A 403 pushes one free error row and fails the run without charging. At most four requests run at a time, with two retries on server errors and `Retry-After` honoured.
+Scoreboard results are delivered one date window at a time. Once `maxItems` or the charge limit is reached, later windows are not requested. If a later request fails, already delivered rows remain in the dataset and remain charged; error rows are free. A limited or failed run may contain only part of the requested date range.
+
+If `itemsFound` is positive but no rows pass the filters or blocklist, the free summary says so instead of calling the window off-season. Relax `teams` or `status` to inspect the available games.
+
+ESPN's edge refuses browser-style User-Agents on these JSON endpoints and answers tool-style ones. The Actor sends **one fixed, honest tool User-Agent** — the HTTP library's own default — never a browser identity, never a second identity, and there is no input to change it. A 403 pushes one free error row and fails the run without further charges. At most four requests run at a time, with two retries on server errors and `Retry-After` honoured.
 
 ## Integrations and AI agents
 
@@ -133,7 +137,7 @@ Run the Actor from n8n, Make or Zapier and read the **Games** dataset view; expo
 ## Limitations you should know before you buy
 
 - **No ITF or Challenger** tournaments, **no point-by-point**, **no rankings** — ESPN's feed stops at the tours and the Slams.
-- The feed is undocumented and unauthenticated; ESPN may change or block it, and a block fails the run without charging.
+- The feed is undocumented and unauthenticated; ESPN may change or block it, and a block fails the run without further charges.
 - ATP history on the feed starts around 2015; earlier dates return free off-season rows.
 - Draws are whole-tournament payloads filtered to your dates; the tournament venue is used when a match has none.
 - Tennis has no standings, team or summary mode; those modes exist for the team sports also carried by this Actor.
@@ -149,7 +153,7 @@ Rows name professional players by display name and country as ESPN publishes the
 
 **Challenger, ITF or rankings?** Not on ESPN's feed — no ITF/Challenger, no point-by-point, no rankings — so not here.
 
-**Why did my run fail with 403?** ESPN's edge refused the Actor's User-Agent. Nothing was charged and the Actor never retries with a different identity.
+**Why did my run fail with 403?** ESPN's edge refused the Actor's User-Agent. A 403 before any rows are delivered charges nothing; rows already delivered remain charged. The Actor never retries with a different identity.
 
 **Can I get live scores?** Schedule the Actor; each row is a snapshot with `status` and `period` (sets completed) at run time.
 
@@ -163,4 +167,4 @@ Open an issue on the Actor's Issues tab or at <https://github.com/moonie0201/api
 
 ## Disclaimer
 
-This Actor is unofficial. It is not affiliated with, endorsed by or sponsored by ESPN, The Walt Disney Company, the ATP, the WTA, any tournament, team or sportsbook. It reads the unauthenticated JSON feeds that espn.com itself uses; those feeds are undocumented, Disney's Terms of Use for espn.com restrict automated access, and ESPN may change or block access without notice — in which case the run fails and charges nothing. Scores, draws and results are facts; ESPN's articles, video and images are ESPN's copyrighted content and are not included. Odds fields, where present on team-sport rows, reproduce one sportsbook's pregame line as shown on ESPN, for information only and not for wagering. Player, tournament, tour and team names and logos are trademarks of their owners; logos and flags are delivered as URLs only. We stop within 48 h of any notice from ESPN or Disney: [TAKEDOWN.md](https://github.com/moonie0201/apify-utils/blob/main/TAKEDOWN.md) · [PRIVACY.md](https://github.com/moonie0201/apify-utils/blob/main/PRIVACY.md).
+This Actor is unofficial. It is not affiliated with, endorsed by or sponsored by ESPN, The Walt Disney Company, the ATP, the WTA, any tournament, team or sportsbook. It reads the unauthenticated JSON feeds that espn.com itself uses; those feeds are undocumented, Disney's Terms of Use for espn.com restrict automated access, and ESPN may change or block access without notice — in which case the run fails and stops further charges. Scores, draws and results are facts; ESPN's articles, video and images are ESPN's copyrighted content and are not included. Odds fields, where present on team-sport rows, reproduce one sportsbook's pregame line as shown on ESPN, for information only and not for wagering. Player, tournament, tour and team names and logos are trademarks of their owners; logos and flags are delivered as URLs only. We stop within 48 h of any notice from ESPN or Disney: [TAKEDOWN.md](https://github.com/moonie0201/apify-utils/blob/main/TAKEDOWN.md) · [PRIVACY.md](https://github.com/moonie0201/apify-utils/blob/main/PRIVACY.md).

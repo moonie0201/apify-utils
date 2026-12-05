@@ -2,7 +2,7 @@
 
 * one fixed User-Agent — httpx's own default string, the truthful identity of the library
   making the request. No rotation, no fallback, no input to change it. A 403 raises
-  ``EdgeBlocked`` and the run fails without charging (§3.4 step 1).
+  ``EdgeBlocked`` and the run fails without further charges (§3.4 step 1).
 * ``Semaphore(4)``, 30 s timeout, at most two retries on 5xx / transport errors (1 s, 3 s),
   429 honoured via ``Retry-After`` (10 s default).
 * 4xx other than 403 raise ``EspnError`` — the caller turns it into a free error row.

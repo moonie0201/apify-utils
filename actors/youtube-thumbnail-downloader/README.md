@@ -1,8 +1,12 @@
 # YouTube Thumbnail Downloader — All Sizes + WebP
 
+> Source release, 2026-10-02: this repository includes tested improvements that are not yet in the Apify Store Actor. The Store still runs build **0.1.1**. Cloud build and runtime verification are pending; the behavior described below applies to this source revision.
+
 > **Unofficial.** Not affiliated with, endorsed by or sponsored by YouTube or Google LLC.
 > This Actor reads YouTube's public thumbnail CDN and public oEmbed endpoint.
-> YouTube may change or block access without notice — if that happens the run fails and charges nothing.
+> YouTube may change or block access without notice. Failed video rows incur no video event charge;
+> successfully delivered videos remain billable. Platform compute or storage costs may still
+> apply under your account and run pricing, including developer-owned runs.
 > Thumbnails and titles are the creators' and YouTube's content; you are responsible for
 > downstream use. **Removal requests:** [TAKEDOWN.md](https://github.com/moonie0201/apify-utils/blob/main/TAKEDOWN.md)
 > — honoured in 48 hours, for future runs. **Privacy:** [PRIVACY.md](https://github.com/moonie0201/apify-utils/blob/main/PRIVACY.md).
@@ -197,6 +201,8 @@ Open an issue on the Actor's Issues tab or at <https://github.com/moonie0201/api
 
 ## Disclaimer
 
-This Actor is unofficial. It is not affiliated with, endorsed by or sponsored by YouTube or Google LLC. It reads YouTube's public thumbnail CDN and public oEmbed endpoint, both of which YouTube may change or block access without notice; if that happens the run fails and charges nothing. All trademarks belong to their respective owners.
+This Actor is unofficial. It is not affiliated with, endorsed by or sponsored by YouTube or Google LLC. It reads YouTube's public thumbnail CDN and public oEmbed endpoint, both of which YouTube may change or block access without notice; failed video rows incur no video event charge, while successfully delivered videos remain billable and account platform costs may still apply. All trademarks belong to their respective owners.
 
 You are responsible for how you use the images downstream; thumbnails remain the creators' works, and titles and channel names are the creators' and YouTube's content. Removal requests are honoured for future runs within 48 hours: [TAKEDOWN.md](https://github.com/moonie0201/apify-utils/blob/main/TAKEDOWN.md).
+
+When `maxVideos` slots are occupied by in-flight probes, later inputs wait for their outcomes. A missing video releases its slot so a later valid input can still be delivered; only successful deliveries consume the cap.

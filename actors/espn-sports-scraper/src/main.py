@@ -240,9 +240,13 @@ class Runner:
                 row = self.free_row(league.key, message, requests=self.client.requests - before)
                 await self.budget.push_free(row)
                 continue
-            message = note or (
-                f"{pushed} rows pushed" if pushed else "no fixtures in window — off-season"
-            )
+            if pushed or self.budget.stopped:
+                message = f"{pushed} rows pushed"
+            elif found:
+                message = f"{found} items found; no rows passed filters or blocklist"
+            else:
+                message = "no fixtures in window — off-season"
+            message = note or message
             if self.budget.stopped:
                 message = f"{message}; stopped: {self.budget.stopped}"
             row = self.free_row(
@@ -301,14 +305,18 @@ class Runner:
             queries = [dict(params, dates=dates_param(d, d)) for d in _each_day(start, end)]
         else:
             queries = [dict(params, dates=dates_param(a, b)) for a, b in date_windows(start, end)]
-        # One window at a time: a payload is parsed, normalised and dropped before the next
-        # request (§3.4 step 8) — a 366-day NCAAB/tennis span gathered at once exceeds 256 MB.
-        rows: list[dict[str, Any]] = []
+        # Deliver each window before fetching the next: respect the buyer's limit and
+        # retain delivered rows if a later request fails. _emit_games dedupes across windows.
+        found = pushed = 0
         for q in queries:
+            if not self.budget.allows(EVENT_GAME):
+                break
             payload = await self.client.get_json(url, q)
-            rows.extend(scoreboard_rows(payload, league, self.inp.tz, start, end))
+            rows = scoreboard_rows(payload, league, self.inp.tz, start, end)
             del payload
-        found, pushed = await self._emit_games(rows)
+            f, p = await self._emit_games(rows)
+            found += f
+            pushed += p
         return found, pushed, None
 
     async def _site_teams(self, league: League) -> list[dict[str, Any]]:
