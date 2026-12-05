@@ -1,5 +1,9 @@
 # apify-utils
 
+## Reference-led product presentation (2026-09-26 mandate)
+
+For the next existing APIFY producer/reviewer handoff, consult the shared [portfolio UI/UX catalog](/home/mh/makemoney/workspaces/revenue-factory/docs/design/reference-led-ui-ux.md), especially Apify buyer-facing listing/setup, action/error states and mobile readability. Record chosen official component references, adapted styling and actual visual/keyboard QA in the existing issue. This is guidance, not an implemented web redesign or permission to create a new schedule.
+
 Three self-contained pay-per-event Apify Actors and one derived listing, each built from
 its own directory with no shared package: a sports-scores reader for the JSON feeds behind
 espn.com (plus a tennis-first listing of the same image), a PDF text/table/OCR extractor,

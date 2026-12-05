@@ -195,7 +195,8 @@ async def test_filters_run_before_billing(actor, espn, fx):
     await main_mod.main()
     assert (
         not actor.charged_rows()
-        and actor.rows("league_summary")[0]["message"] == "no fixtures in window — off-season"
+        and actor.rows("league_summary")[0]["message"]
+        == "4 items found; no rows passed filters or blocklist"
     )
 
 
@@ -214,6 +215,41 @@ async def test_max_items_stops_and_reports(actor, espn, fx):
     assert "maxItems reached" in actor.rows("league_summary")[0]["message"]
     assert "stopped: maxItems reached" in actor.status
     assert not [c for c in espn.calls if "basketball" in str(c.request.url)]  # nba never fetched
+
+
+@pytest.mark.parametrize("limit", [1, 4])
+@pytest.mark.parametrize("cap_kind", ["maxItems", "charge"])
+async def test_scoreboard_stops_fetching_windows_at_limit(actor, espn, fx, limit, cap_kind):
+    first = _route(espn, "football/nfl/scoreboard", dates="20250907-20250913").mock(
+        return_value=json_response(fx("nfl_scoreboard.json"))
+    )
+    later = _route(espn, "football/nfl/scoreboard", dates="20250914-20250920").mock(
+        return_value=html_403()
+    )
+    actor.input = {"leagues": ["nfl"], "dateFrom": "2025-09-07", "dateTo": "2025-09-20"}
+    if cap_kind == "maxItems":
+        actor.input["maxItems"] = limit
+    else:
+        actor.manager.caps = {"game": limit}
+    await main_mod.main()
+    assert first.call_count == 1 and not later.called
+    assert len(actor.charged_rows()) == limit and actor.failed is None
+    assert "stopped:" in actor.status
+
+
+async def test_scoreboard_keeps_delivered_window_when_later_window_is_blocked(actor, espn, fx):
+    _route(espn, "football/nfl/scoreboard", dates="20250907-20250913").mock(
+        return_value=json_response(fx("nfl_scoreboard.json"))
+    )
+    later = _route(espn, "football/nfl/scoreboard", dates="20250914-20250920").mock(
+        return_value=html_403()
+    )
+    actor.input = {"leagues": ["nfl"], "dateFrom": "2025-09-07", "dateTo": "2025-09-20"}
+    await main_mod.main()
+    assert later.call_count == 1 and len(actor.charged_rows()) == 4
+    assert (
+        actor.failed == "ESPN edge returned 403 — run stopped after 4 rows; nothing further charged"
+    )
 
 
 async def test_charge_limit_from_sdk_stops_cleanly(actor, espn, fx):

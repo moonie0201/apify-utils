@@ -3,7 +3,7 @@
 > **Unofficial.** Not affiliated with, endorsed by or sponsored by ESPN, The Walt Disney Company or any league.
 > Data comes from the unauthenticated JSON feeds that espn.com itself uses; they are undocumented,
 > **Disney's Terms of Use for espn.com restrict automated access**, and ESPN **may change or block access without notice** —
-> if that happens the Actor fails the run and charges nothing, and we stop within **48 h** of any notice from ESPN or Disney.
+> if that happens the Actor fails the run and stops further charges, and we stop within **48 h** of any notice from ESPN or Disney.
 > Scores, schedules and standings are facts; ESPN's articles, video and images are ESPN's copyrighted content and are not included.
 > Odds are one sportsbook's pregame line shown on ESPN, for information only — **not for wagering**.
 > Team and league names/logos are trademarks of their owners.
@@ -155,7 +155,7 @@ Three flat events, no start fee: `apify-actor-start` is priced at **$0**, so a r
 | `row` | $0.001 | One standings entry or one team-directory entry |
 | `summary` | $0.004 | One summary-mode row with leaders, scoring plays, team box-score stats and final win probability |
 
-Free, always: `league_summary` and `error` rows, games removed by `teams` or `status`, off-season windows, unknown leagues or event ids, the run that hits a 403.
+Free, always: `league_summary` and `error` rows, games removed by `teams` or `status`, off-season windows, unknown leagues or event ids, and a 403 before any rows are delivered.
 
 | Run shape | Charged rows | Cost |
 |---|---|---|
@@ -176,7 +176,11 @@ One provider (the sportsbook ESPN shows, currently DraftKings), pregame snapshot
 
 ## Reliability and the User-Agent rule
 
-ESPN's edge refuses browser-style User-Agents on these JSON endpoints and answers tool-style ones. This Actor sends **one fixed, honest tool User-Agent** — the HTTP library's own default string — never a browser identity, never a second identity, never a rotation, and there is no input to change it. If the edge answers 403, the Actor pushes one free error row and fails the run without charging. Requests run at most four at a time with two retries on server errors and `Retry-After` honoured; per-league failures become free error rows instead of aborting the run.
+Scoreboard results are delivered one date window at a time. Once `maxItems` or the charge limit is reached, later windows are not requested. If a later request fails, already delivered rows remain in the dataset and remain charged; error rows are free. A limited or failed run may contain only part of the requested date range.
+
+If `itemsFound` is positive but no rows pass the filters or blocklist, the free summary says so instead of calling the window off-season. Relax `teams` or `status` to inspect the available games.
+
+ESPN's edge refuses browser-style User-Agents on these JSON endpoints and answers tool-style ones. This Actor sends **one fixed, honest tool User-Agent** — the HTTP library's own default string — never a browser identity, never a second identity, never a rotation, and there is no input to change it. If the edge answers 403, the Actor pushes one free error row and fails the run without further charges. Requests run at most four at a time with two retries on server errors and `Retry-After` honoured; per-league failures become free error rows instead of aborting the run.
 
 ## Integrations
 
@@ -190,7 +194,7 @@ Every input and output field carries a description. Chain modes with `espnPath` 
 
 ## Limitations you should know before you buy
 
-- The feed is undocumented and unauthenticated; ESPN may change or block it, and a block fails the run without charging.
+- The feed is undocumented and unauthenticated; ESPN may change or block it, and a block fails the run without further charges.
 - Historical depth varies by league: MLB to 2001, NFL to 2005, ATP to 2015, most soccer leagues later.
 - Teams mode reads the core feed, not the site feed, and returns the full team list for the most recent complete season. ESPN opens the next season's directory before it is filled — on 2026-08-28 the NBA's "current" season was 2027 and listed 13 clubs while 2026 listed all 30 — so with no `season` the Actor compares the two, charges for the fuller list, and pushes a free `league_summary` row saying which season it used. Pass `season` to pin one and it is used exactly as given.
 - Tennis draws are whole-tournament payloads filtered to your dates; the tournament venue is used when a match has none.
@@ -206,7 +210,7 @@ Rows name teams and, for individual sports and summary leaders, professional ath
 
 **Is this legal?** Here is exactly what it does: it calls three ESPN JSON hosts (`site.api.espn.com`, `site.web.api.espn.com`, `sports.core.api.espn.com`) without authentication, at most four requests at a time, with one fixed tool User-Agent. It does not fetch HTML pages, articles, video or images, it uses no login, no proxy and no User-Agent rotation. The other side: Disney's Terms of Use for espn.com restrict automated access; ESPN may withdraw access at any time, and we stop within 48 h of any notice. Scores, schedules and standings are facts; ESPN's editorial content is ESPN's and is not in the output. If you are a rightsholder and want something out, [TAKEDOWN.md](https://github.com/moonie0201/apify-utils/blob/main/TAKEDOWN.md) is the route.
 
-**Why did my run fail with 403?** ESPN's edge refused the Actor's User-Agent. The run charged nothing. The Actor never retries with a different identity; if the block persists, the listing is withdrawn.
+**Why did my run fail with 403?** ESPN's edge refused the Actor's User-Agent. A 403 before any rows are delivered charges nothing; rows already delivered remain charged. The Actor never retries with a different identity; if the block persists, the listing is withdrawn.
 
 **Why is the odds field null?** Tennis, UFC, golf and F1 carry no line on ESPN, and finished games lose theirs. Set `includeOdds: false` if you never want it.
 
@@ -224,4 +228,4 @@ Open an issue on the Actor's Issues tab or at <https://github.com/moonie0201/api
 
 ## Disclaimer
 
-This Actor is unofficial. It is not affiliated with, endorsed by or sponsored by ESPN, The Walt Disney Company, any league, team or sportsbook. It reads the unauthenticated JSON feeds that espn.com itself uses; those feeds are undocumented, Disney's Terms of Use for espn.com restrict automated access, and ESPN may change or block access without notice — in which case the run fails and charges nothing. Scores, schedules and standings are facts; ESPN's articles, video and images are ESPN's copyrighted content and are not included. The odds fields reproduce one sportsbook's pregame line as shown on ESPN, for information only and not for wagering. Team, league and event names and logos are trademarks of their owners; logos are delivered as URLs only. We stop within 48 h of any notice from ESPN or Disney: [TAKEDOWN.md](https://github.com/moonie0201/apify-utils/blob/main/TAKEDOWN.md) · [PRIVACY.md](https://github.com/moonie0201/apify-utils/blob/main/PRIVACY.md).
+This Actor is unofficial. It is not affiliated with, endorsed by or sponsored by ESPN, The Walt Disney Company, any league, team or sportsbook. It reads the unauthenticated JSON feeds that espn.com itself uses; those feeds are undocumented, Disney's Terms of Use for espn.com restrict automated access, and ESPN may change or block access without notice — in which case the run fails and stops further charges. Scores, schedules and standings are facts; ESPN's articles, video and images are ESPN's copyrighted content and are not included. The odds fields reproduce one sportsbook's pregame line as shown on ESPN, for information only and not for wagering. Team, league and event names and logos are trademarks of their owners; logos are delivered as URLs only. We stop within 48 h of any notice from ESPN or Disney: [TAKEDOWN.md](https://github.com/moonie0201/apify-utils/blob/main/TAKEDOWN.md) · [PRIVACY.md](https://github.com/moonie0201/apify-utils/blob/main/PRIVACY.md).
